@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>전사 조직도</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Malgun Gothic', '맑은 고딕', sans-serif;
+  background: #eef0f5;
+  padding: 24px;
+  min-width: 1500px;
+}
+h1 { text-align: center; font-size: 22px; color: #1a2340; letter-spacing: 3px; margin-bottom: 4px; }
+.date { text-align: center; font-size: 11px; color: #999; margin-bottom: 24px; }
+
+/* ── 카드 ── */
+.card {
+  border-radius: 6px;
+  padding: 7px 12px 7px 14px;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  border: 1px solid #e2e8f0;
+  border-left-width: 5px;   /* 왼쪽 강조 바 — 직급별로 덮어씀 */
+}
+.card .dept-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  color: #fff;
+  margin-bottom: 3px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.card .name { font-size: 13px; font-weight: 700; }
+.card .rank { font-size: 10px; opacity: 0.85; }
+.card .duty { font-size: 9px; opacity: 0.7; margin-top: 1px; }
+
+/* ══════════════════════════════════════
+   COLOR PALETTE  — 모든 카드 동일 구조
+   연한 배경 + 왼쪽 강조 바로 직급 표현
+   경영진 : 슬레이트
+   1호점  : 블루 계열 (진할수록 높은 직급)
+   2호점  : 그린 계열 (진할수록 높은 직급)
+   직원   : 중립 연회색 (공통)
+══════════════════════════════════════ */
+
+/* ── 직급별 카드 (모두 연한 배경 + 컬러 왼쪽 바) ── */
+.lv-mgmt    { background: #f1f5f9; color: #1e293b; border-left-color: #1e293b; }  /* 경영진 */
+.lv-mgmt2   { background: #f1f5f9; color: #1e293b; border-left-color: #475569; }  /* 관리부 */
+.lv-cfo1    { background: #eff6ff; color: #1e293b; border-left-color: #1e3a8a; }  /* 1호점 공장장 */
+.lv-cfo2    { background: #f0fdf4; color: #1e293b; border-left-color: #14532d; }  /* 2호점 공장장 */
+.lv-pharm1  { background: #eff6ff; color: #1e293b; border-left-color: #2563eb; }  /* 1호점 한약사 */
+.lv-pharm2  { background: #f0fdf4; color: #1e293b; border-left-color: #16a34a; }  /* 2호점 한약사 */
+.lv-prod1   { background: #eff6ff; color: #1e293b; border-left-color: #0369a1; }  /* 1호점 파트장 */
+.lv-prod2   { background: #f0fdf4; color: #1e293b; border-left-color: #0f766e; }  /* 2호점 파트장 */
+.lv-staff   { background: #f8fafc; color: #1e293b; border-left-color: #94a3b8; }  /* 일반 직원 */
+
+/* ── 카드 텍스트 — 모두 진한 색 ── */
+.card .name  { font-size: 13px; font-weight: 700; color: #1e293b; }
+.card .rank  { font-size: 10px; color: #475569; }
+.card .duty  { font-size: 9px;  color: #64748b; margin-top: 1px; }
+
+/* ── 카드 상단 부서 뱃지 ── */
+.b-mgmt  { background: #334155; }
+.b-mgmt2 { background: #475569; }
+/* 1호점 — 팀/파트/운영 */
+.b-t1    { background: #1e3a8a; }
+.b-prod1 { background: #1e3a8a; }
+.b-ops1  { background: #1e3a8a; }
+/* 1호점 — 각 조 */
+.b-dh-j  { background: #2563eb; }
+.b-dh-p  { background: #2563eb; }
+.b-ls-p  { background: #2563eb; }
+.b-ls-pp { background: #2563eb; }
+.b-gk1   { background: #2563eb; }
+/* 2호점 — 팀/파트/운영/조제 */
+.b-t2    { background: #14532d; }
+.b-prod2 { background: #14532d; }
+.b-ops2  { background: #14532d; }
+.b-jo    { background: #14532d; }
+/* 2호점 — 각 조 */
+.b-sh-j  { background: #15803d; }
+.b-sh-s  { background: #15803d; }
+.b-sh-se { background: #15803d; }
+.b-gk2   { background: #15803d; }
+.b-ls2   { background: #15803d; }
+
+/* ── 수직 연결선 ── */
+.vline {
+  width: 2px;
+  height: 22px;
+  background: #b0bec5;
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+.vline-sm { width: 2px; height: 18px; background: #b0bec5; margin: 0 auto; }
+.prod-lines .vline-sm { height: 28px; }
+
+/* ── 수평 분기 (children) ── */
+.children { display: flex; align-items: flex-start; }
+.branch-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+.branch-item::before,
+.branch-item::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  height: 2px;
+  background: #b0bec5;
+  width: 50%;
+  z-index: 0;
+}
+.branch-item::before { left: 0; }
+.branch-item::after  { right: 0; }
+.branch-item:first-child::before { display: none; }
+.branch-item:last-child::after   { display: none; }
+.v-down { width: 2px; height: 22px; background: #b0bec5; }
+
+/* ── 조/파트 섹션 박스 ── */
+.team-box {
+  border: 1.5px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 140px;
+}
+.team-header {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  text-align: center;
+  color: #fff;
+  white-space: nowrap;
+}
+.team-body {
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  background: #fafafa;
+}
+
+/* ── 운영관리 파트 박스 (동등 표시) ── */
+.ops-box {
+  border: 1.5px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 126px;
+}
+.ops-header {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 8px;
+  text-align: center;
+  color: #fff;
+}
+.ops-body {
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fafafa;
+}
+.ops-body .card { width: 100%; min-width: unset; }
+
+/* ── 사이트 블록 ── */
+.sites {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-items: center;
+}
+.site {
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px 16px 28px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.10);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.site-1 { border-top: 5px solid #1565c0; }
+.site-2 { border-top: 5px solid #2e7d32; }
+
+/* ── 웹 페이지 구분선 ── */
+.page-sep {
+  width: 80%;
+  max-width: 900px;
+  margin: 24px auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #aaa;
+  font-size: 11px;
+}
+.page-sep::before,
+.page-sep::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #ccc;
+  border-top: 1px dashed #bbb;
+}
+
+/* ── 인쇄 ── */
+@media print {
+  @page { size: A3 landscape; margin: 12mm; }
+  body  { background: white; padding: 0; min-width: unset; }
+  .site { box-shadow: none; border: 1px solid #ddd; margin-bottom: 0; }
+  .page-sep { display: none; }
+  h1, .date, .legend { display: none; }
+  .site-2 { break-before: page; }
+}
+.site-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #444;
+  margin-bottom: 16px;
+  letter-spacing: 1px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eee;
+  width: 100%;
+  text-align: center;
+}
+
+/* ── 범례 ── */
+.legend {
+  margin-top: 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: #555;
+}
+.legend-item { display: flex; align-items: center; gap: 4px; }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<h1>전 사 조 직 도</h1>
+<div class="date">기준일 2026. 03.</div>
+
+<div class="sites">
+
+<!-- ═══════════════════════════════════
+     산청 1호점
+═══════════════════════════════════ -->
+<div class="site site-1">
+  <div class="site-title">산청 1호점</div>
+
+  <!-- 경영진 체인 -->
+  <div class="card lv-mgmt">
+    <span class="dept-tag b-mgmt">경영진</span>
+    <span class="name">정희범</span>
+    <span class="rank">대표원장</span>
+  </div>
+  <div class="vline"></div>
+
+  <div class="card lv-mgmt">
+    <span class="dept-tag b-mgmt">경영진</span>
+    <span class="name">정일진</span>
+    <span class="rank">운영이사</span>
+  </div>
+  <div class="vline"></div>
+
+  <div class="card lv-mgmt2">
+    <span class="dept-tag b-mgmt2">관리부</span>
+    <span class="name">이두석</span>
+    <span class="rank">관리한의사</span>
+  </div>
+  <div class="vline"></div>
+
+  <div class="card lv-mgmt2">
+    <span class="dept-tag b-mgmt2">관리부</span>
+    <span class="name">류재현</span>
+    <span class="rank">총괄 공장장</span>
+  </div>
+  <div class="vline"></div>
+
+  <!-- 산청 1팀 박스: 류재현(겸) + 유소은 -->
+  <div class="team-box" style="min-width: 140px;">
+    <div class="team-header b-t1">산청 1팀</div>
+    <div class="team-body">
+      <div class="card lv-cfo1" style="width:100%;">
+        <span class="name">류재현 (겸)</span>
+        <span class="rank">공장장</span>
+        <span class="duty">리드 / 한약사</span>
+      </div>
+      <div class="vline-sm"></div>
+      <div class="card lv-pharm1" style="width:100%;">
+        <span class="name">유소은</span>
+        <span class="rank">한약사</span>
+        <span class="duty">관리한약사</span>
+      </div>
+    </div>
+  </div>
+  <div class="vline"></div>
+
+  <!-- 2갈래: 생산파트 | 운영관리파트 -->
+  <div class="children">
+
+    <!-- ① 생산 파트 박스 (박용근) + 5개 조 -->
+    <div class="branch-item" style="padding: 0 8px;">
+      <div class="v-down"></div>
+      <!-- 팀박스: 파트장 카드만 감쌈 → 헤더 너비 고정 -->
+      <div class="team-box" style="min-width: 140px;">
+        <div class="team-header b-prod1">생산 파트</div>
+        <div class="team-body">
+          <div class="card lv-prod1" style="width:100%;">
+            <span class="name">박용근</span>
+            <span class="rank">생산 파트장</span>
+          </div>
+        </div>
+      </div>
+      <div class="vline"></div>
+
+      <!-- 5개 조 (팀박스 밖) -->
+      <div class="children prod-lines">
+
+        <!-- 대환 제환조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-dh-j">대환 제환조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">김현숙</span><span class="rank">주임</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">유귀비</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">진선이</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">박지영</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">김소윤</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">장순희</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">변석남</span><span class="rank">사원</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 대환 포장/배송조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-dh-p">대환 포장/배송조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">김경화</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">이선미</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">조유정</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">문금신 (배송)</span><span class="rank">주임</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 액상 생산조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-ls-p">액상 생산조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">이호승</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">이동규</span><span class="rank">사원</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 액상 포장/배송조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-ls-pp">액상 포장/배송조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">이진경 (배송)</span><span class="rank">주임</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">하태경</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">주화영</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">박나영</span><span class="rank">사원</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 가공조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-gk1">가공조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">정진국</span><span class="rank">주임</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">강진수</span><span class="rank">사원</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /5개 조 -->
+    </div><!-- /생산파트 branch -->
+
+    <!-- ② 운영관리 파트 (동등 표시, 허라인 최상단) -->
+    <div class="branch-item" style="padding: 0 12px;">
+      <div class="v-down"></div>
+      <div class="ops-box">
+        <div class="ops-header b-ops1">운영관리 파트</div>
+        <div class="ops-body">
+          <div class="card lv-staff">
+            <span class="name">허라인</span>
+            <span class="rank">주임</span>
+            <span class="duty">품질 / 생산관리</span>
+          </div>
+          <div class="card lv-staff">
+            <span class="name">곽창원</span>
+            <span class="rank">사원</span>
+            <span class="duty">재고 / 물류</span>
+          </div>
+          <div class="card lv-staff">
+            <span class="name">안서영</span>
+            <span class="rank">사원</span>
+            <span class="duty">행정</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /2갈래 -->
+</div><!-- /site-1 -->
+
+<!-- 페이지 구분선 (웹 전용, 출력 시 숨겨짐) -->
+<div class="page-sep">다음 페이지 — 산청 2호점</div>
+
+<!-- ═══════════════════════════════════
+     산청 2호점
+═══════════════════════════════════ -->
+<div class="site site-2">
+  <div class="site-title">산청 2호점</div>
+
+  <!-- 경영진 체인 -->
+  <div class="card lv-mgmt">
+    <span class="dept-tag b-mgmt">경영진</span>
+    <span class="name">정희범</span>
+    <span class="rank">대표원장</span>
+  </div>
+  <div class="vline"></div>
+
+  <div class="card lv-mgmt">
+    <span class="dept-tag b-mgmt">경영진</span>
+    <span class="name">정일진</span>
+    <span class="rank">운영이사</span>
+  </div>
+  <div class="vline"></div>
+
+  <div class="card lv-mgmt2">
+    <span class="dept-tag b-mgmt2">관리부</span>
+    <span class="name">이두석</span>
+    <span class="rank">관리한의사</span>
+  </div>
+  <div class="vline"></div>
+
+  <div class="card lv-mgmt2">
+    <span class="dept-tag b-mgmt2">관리부</span>
+    <span class="name">류재현</span>
+    <span class="rank">총괄 공장장</span>
+  </div>
+  <div class="vline"></div>
+
+  <!-- 산청 2팀 박스: 류재현(겸) + 박정현 -->
+  <div class="team-box" style="min-width: 140px;">
+    <div class="team-header b-t2">산청 2팀</div>
+    <div class="team-body">
+      <div class="card lv-cfo2" style="width:100%;">
+        <span class="name">류재현 (겸)</span>
+        <span class="rank">공장장</span>
+        <span class="duty">팀장 / 한약사</span>
+      </div>
+      <div class="vline-sm"></div>
+      <div class="card lv-pharm2" style="width:100%;">
+        <span class="name">박정현</span>
+        <span class="rank">한약사</span>
+        <span class="duty">관리한약사</span>
+      </div>
+    </div>
+  </div>
+  <div class="vline"></div>
+
+  <!-- 3갈래: 조제파트 | 생산파트 | 운영관리파트 -->
+  <div class="children">
+
+    <!-- ① 조제파트 -->
+    <div class="branch-item" style="padding: 0 12px;">
+      <div class="v-down"></div>
+      <div class="team-box" style="min-width: 140px;">
+        <div class="team-header b-jo">조제(약재혼합) 파트</div>
+        <div class="team-body">
+          <div class="card lv-pharm2" style="width:100%;">
+            <span class="name">박정현 (겸)</span>
+            <span class="rank">한약사</span>
+            <span class="duty">관리한약사</span>
+          </div>
+          <div class="vline-sm"></div>
+          <div class="card lv-staff" style="width:100%;"><span class="name">김인혜</span><span class="rank">주임</span></div>
+          <div class="vline-sm"></div>
+          <div class="card lv-staff" style="width:100%;"><span class="name">김동효</span><span class="rank">사원</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 생산 파트 박스 (구본일) + 5개 조 -->
+    <div class="branch-item" style="padding: 0 8px;">
+      <div class="v-down"></div>
+      <!-- 팀박스: 파트장 카드만 감쌈 → 헤더 너비 고정 -->
+      <div class="team-box" style="min-width: 140px;">
+        <div class="team-header b-prod2">생산 파트</div>
+        <div class="team-body">
+          <div class="card lv-prod2" style="width:100%;">
+            <span class="name">구본일</span>
+            <span class="rank">생산 파트장</span>
+          </div>
+        </div>
+      </div>
+      <div class="vline"></div>
+
+      <!-- 5개 조 (팀박스 밖) -->
+      <div class="children prod-lines">
+
+        <!-- 소환 제환조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-sh-j">소환 제환조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">유현경</span><span class="rank">주임</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">김영진</span><span class="rank">주임</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">김광숙</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">문미정</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">유영옥</span><span class="rank">주임</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">박현숙</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">최선주</span><span class="rank">사원</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 소환 스틱포장조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-sh-s">소환 스틱포장조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">정진희</span><span class="rank">조장</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">하윤하</span><span class="rank">주임</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">최은영</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">이세라</span><span class="rank">사원</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 소환 세트포장조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-sh-se">소환 세트포장조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">박현미</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">김민숙</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">김순덕</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">김현영 배송</span><span class="rank">주임</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">이다인 배송</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">황은숙</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">황어진</span><span class="rank">사원</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 가공조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-gk2">가공조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">박성배</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">정호영</span><span class="rank">사원</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 액상생산조 -->
+        <div class="branch-item" style="padding: 0 4px;">
+          <div class="v-down"></div>
+          <div class="team-box">
+            <div class="team-header b-ls2">액상생산조</div>
+            <div class="team-body">
+              <div class="card lv-staff"><span class="name">정신우</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">강대헌</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">한탁균</span><span class="rank">사원</span></div>
+              <div class="vline-sm"></div>
+              <div class="card lv-staff"><span class="name">서영찬</span><span class="rank">사원</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /5개 조 -->
+    </div><!-- /생산파트 branch -->
+
+    <!-- ③ 운영관리 파트 (동등 표시, 김보미 최상단) -->
+    <div class="branch-item" style="padding: 0 12px;">
+      <div class="v-down"></div>
+      <div class="ops-box">
+        <div class="ops-header b-ops2">운영관리 파트</div>
+        <div class="ops-body">
+          <div class="card lv-staff">
+            <span class="name">김보미</span>
+            <span class="rank">주임</span>
+            <span class="duty">인사 / 회계</span>
+          </div>
+          <div class="card lv-staff">
+            <span class="name">정재훈</span>
+            <span class="rank">책임</span>
+            <span class="duty">시설 / 물류</span>
+          </div>
+          <div class="card lv-staff">
+            <span class="name">이종봉</span>
+            <span class="rank">사원</span>
+            <span class="duty">시설 / 물류</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /3갈래 -->
+</div><!-- /site-2 -->
+
+</div><!-- /sites -->
+
+<!-- 범례 -->
+<div class="legend">
+  <span style="font-weight:700; color:#555; margin-right:4px;">직급 구분 (왼쪽 바 색상)</span>
+
+  <div class="legend-item">
+    <div style="width:5px; height:26px; background:#1e293b; border-radius:2px; margin-right:5px;"></div>
+    <div style="font-size:10px; line-height:1.4; color:#444;">경영진<br><span style="color:#888;">관리부 #475569</span></div>
+  </div>
+
+  <div class="legend-item" style="border-left:1px solid #ddd; padding-left:12px;">
+    <div style="display:flex; flex-direction:column; gap:2px; margin-right:5px;">
+      <div style="width:26px; height:7px; background:#1e3a8a; border-radius:1px;"></div>
+      <div style="width:26px; height:7px; background:#2563eb; border-radius:1px;"></div>
+      <div style="width:26px; height:7px; background:#0369a1; border-radius:1px;"></div>
+    </div>
+    <div style="font-size:10px; line-height:1.7; color:#444;">1호점 공장장<br>1호점 한약사<br>1호점 파트장</div>
+  </div>
+
+  <div class="legend-item" style="border-left:1px solid #ddd; padding-left:12px;">
+    <div style="display:flex; flex-direction:column; gap:2px; margin-right:5px;">
+      <div style="width:26px; height:7px; background:#14532d; border-radius:1px;"></div>
+      <div style="width:26px; height:7px; background:#16a34a; border-radius:1px;"></div>
+      <div style="width:26px; height:7px; background:#0f766e; border-radius:1px;"></div>
+    </div>
+    <div style="font-size:10px; line-height:1.7; color:#444;">2호점 공장장<br>2호점 한약사<br>2호점 파트장</div>
+  </div>
+
+  <div class="legend-item" style="border-left:1px solid #ddd; padding-left:12px;">
+    <div style="width:5px; height:26px; background:#94a3b8; border-radius:2px; margin-right:5px;"></div>
+    <div style="font-size:10px; color:#444;">일반 직원</div>
+  </div>
+</div>
+
+</body>
+</html>
